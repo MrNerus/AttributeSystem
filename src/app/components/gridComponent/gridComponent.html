@@ -1,0 +1,31 @@
+<table class="grid">
+  <thead>
+    <tr>
+      @for (col of columns(); track col.key) {
+        <th [style.width]="col.width || 'auto'">
+          {{ col.label }}
+        </th>
+      }
+    </tr>
+  </thead>
+
+  <tbody>
+    @for (row of rows(); track $index; let rowIndex = $index) {
+      <tr>
+        @for (col of columns(); track col.key) {
+          <td>
+            <app-input
+                [config]="{
+                type: col.type,
+                formgroup: row,
+                controlName: col.key,
+                label: col.label,
+                options: col.options,
+                }"  
+            />
+          </td>
+        }
+      </tr>
+    }
+  </tbody>
+</table>

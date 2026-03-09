@@ -1,0 +1,38 @@
+<fieldset>
+    <legend>Tag</legend>
+    <div class="grid">
+        <label for="attributeType">Attribute Type</label>
+        <app-input [config]="attributeTypeConfig"></app-input>
+        <label for="applyTo">Apply To</label>
+        <app-input [config]="applyToConfig()"></app-input>
+        <label for="tagName">Tag Name</label>
+        <app-input [config]="tagNameConfig"></app-input>
+        <app-input [config]="saveTagConfig()" (clicked)="saveTagConfigClicked()"></app-input>
+    </div>
+</fieldset>
+
+@if (isEditMode) {
+    <fieldset>
+        <legend>Attribute Name</legend>
+        <div class="grid">
+            <label for="attributeName">Attribute Name</label>
+            <app-input [config]="attributeNameConfig"></app-input>
+            <label for="inputType">Input Type</label>
+            <app-input [config]="inputTypeConfig"></app-input>
+            <label for="regex">Regex</label>
+            <app-input [config]="regexConfig()"></app-input>
+            <label for="parentAttribute">Parent Attribute Name</label>
+            <app-input [config]="parentAttributeConfig()"></app-input>
+            <label for="constraintMode">Constraint Mode</label>
+            <app-input [config]="constraintModeConfig()"></app-input>
+            <label for="isMandatoryInput">Is Mandatory Input</label>
+            <app-input [config]="isMandatoryInputConfig"></app-input>
+            <app-input [config]="saveAttributeConfig()" (clicked)="saveAttributeConfigClicked()"></app-input>
+        </div>
+    </fieldset>
+
+    <fieldset>
+        <legend>Attribute Name</legend>
+        <app-grid [columns]="columns" [values]="values" [readonlyConfig]="readonlyConfig"></app-grid>
+    </fieldset>
+}
