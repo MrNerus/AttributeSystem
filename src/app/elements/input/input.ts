@@ -23,6 +23,7 @@ export class InputComponent {
     const cfg = this.config();
     return cfg.formgroup.get(cfg.controlName) as FormControl;
   });
+
 }
 
 export type InputType = 'dropdown' | 'button' | 'textbox' | 'toggle' | 'radio';
@@ -40,4 +41,5 @@ export interface InputProp {
   placeholder?: string;
   options?: InputOption[];
   disabled?: boolean;
+  realValue?: string | number | boolean | undefined | null | object | any;
 }

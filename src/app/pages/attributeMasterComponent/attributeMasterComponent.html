@@ -11,7 +11,7 @@
     </div>
 </fieldset>
 
-@if (isEditMode) {
+@if (isConfigurationMode) {
     <fieldset>
         <legend>Attribute Name</legend>
         <div class="grid">
@@ -33,6 +33,6 @@
 
     <fieldset>
         <legend>Attribute Name</legend>
-        <app-grid [columns]="columns" [values]="values" [readonlyConfig]="readonlyConfig"></app-grid>
+        <app-grid [columns]="columns" [values]="values" [readonlyConfig]="readonlyConfig" [actions]="actions" (actionOutput)="handleAction($event)"></app-grid>
     </fieldset>
 }

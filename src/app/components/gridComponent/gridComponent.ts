@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { InputComponent, InputType } from '../../elements/input/input';
 
@@ -13,6 +13,9 @@ export class GridComponent {
   columns = input.required<GridColumnSchema[]>();
   values = input<GridRowValue[]>([]);
   readonlyConfig = input<GridReadonlyConfig | null>(null);
+  actions = input<Actions[]>([]);
+
+  actionOutput = output<{ action: string, row?: any }>();
 
   rows = signal<FormGroup[]>([]);
 
@@ -24,8 +27,12 @@ export class GridComponent {
       const groups: FormGroup[] = vals.map((row) => {
         const controls: Record<string, FormControl> = {};
 
-        for (const col of cols) {
+        for (const col of cols) { //track index as well
+          const rowIndex = vals.indexOf(row);
           controls[col.key] = new FormControl(row[col.key] ?? null);
+          if (this.isRowReadonly(rowIndex) || this.isCellReadonly(rowIndex, col.key)) {
+            controls[col.key].disable();
+          }
         }
 
         return new FormGroup(controls);
@@ -51,6 +58,10 @@ export class GridComponent {
     this.rows().map((row) => row.getRawValue())
   );
 
+  getRowByIndex(index: number) {
+    return this.values()[index];
+  }
+
 }
 
 export interface GridReadonlyConfig {
@@ -58,8 +69,16 @@ export interface GridReadonlyConfig {
   cells?: { row: number; key: string }[];
 }
 
+export type gridRow = any;
+
 export interface GridRowValue {
-  [key: string]: unknown;
+  [key: string]: gridRow;
+}
+
+export interface Actions {
+  label: string;
+  icon: string;
+  actionId: string;
 }
 
 export interface GridColumnSchema {
@@ -67,6 +86,6 @@ export interface GridColumnSchema {
   label: string;
   type: InputType;
   required?: boolean;
-  options?: { label: string; value: unknown }[]; // for select
+  options?: { label: string; value: any }[]; // for select
   width?: string;
 }

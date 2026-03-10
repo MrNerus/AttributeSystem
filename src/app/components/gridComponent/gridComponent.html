@@ -6,13 +6,16 @@
           {{ col.label }}
         </th>
       }
+      @if (actions().length > 0) {
+        <th>Actions</th>
+      }
     </tr>
   </thead>
 
   <tbody>
     @for (row of rows(); track $index; let rowIndex = $index) {
       <tr>
-        @for (col of columns(); track col.key) {
+        @for (col of columns(); track col.key;) {
           <td>
             <app-input
                 [config]="{
@@ -23,6 +26,26 @@
                 options: col.options,
                 }"  
             />
+          </td>
+        }
+        @if (actions().length > 0) {
+          <td>
+            <div class="actions">
+            @for (action of actions(); track action.actionId) {
+              @if (action.icon) {
+                  <button (click)="actionOutput.emit({ action: action.actionId, row: getRowByIndex(rowIndex) })" class="icon">
+                    <span class="material-icons">{{ action.icon }}</span>
+                  </button>
+                } @else {
+                  <app-input [config]="{
+                    type: 'button',
+                    label: action.label,
+                    formgroup: row,
+                    controlName: action.actionId,
+                  }" (clicked)="actionOutput.emit({ action: action.actionId, row: getRowByIndex(rowIndex) })"/>
+                }
+              }
+            </div>
           </td>
         }
       </tr>

@@ -4,7 +4,7 @@ import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { startWith } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
-import { GridColumnSchema, GridComponent } from '../../components/gridComponent/gridComponent';
+import { Actions, GridColumnSchema, GridComponent } from '../../components/gridComponent/gridComponent';
 
 @Component({
   selector: 'app-attribute-master',
@@ -21,8 +21,15 @@ export class AttributeMasterComponent {
     effect(() => {
       const attributeType = this.attributeType();
       const applyToControl = this.tagForm.get('applyTo');
-      
+
       applyToControl?.reset();
+      
+      if (this.isTransaction()) {
+        applyToControl?.disable();
+      } else {
+        applyToControl?.enable();
+      }
+
       this.attributeNameForm.reset();
     });
 
@@ -57,14 +64,19 @@ export class AttributeMasterComponent {
       } else {
         constraintControl?.enable();
       }
+
+      if(this.isConfigurationMode) {
+        this.tagForm.disable();
+      }
     });
   }
 
   ngOnInit() {
     this.route.data.subscribe(data => {
       this.isEditMode = data['mode'] === 'edit';
+      this.isConfigurationMode = data['mode'] === 'configure';
       
-      if (this.isEditMode) {
+      if (this.isEditMode || this.isConfigurationMode) {
         this.route.params.subscribe(params => {
           this.tagId = params['id'];
         });
@@ -73,20 +85,23 @@ export class AttributeMasterComponent {
   }
 
   isEditMode: boolean = false;
+  isConfigurationMode: boolean = false;
   tagId: string = '';
   
   // Define forms
   tagForm = new FormGroup({
+    attributeTagId: new FormControl<string | null>(null),
     attributeType: new FormControl<string>('', { nonNullable: true, validators: Validators.required }),
     applyTo: new FormControl<string>('', { validators: Validators.required }),
     tagName: new FormControl<string>('', { nonNullable: true, validators: [Validators.required, Validators.minLength(1), Validators.pattern("^[a-zA-Z0-9_-\s]*$")] }),
   });
   attributeNameForm = new FormGroup({
+    attributeId: new FormControl<string | null>(null),
     attributeName: new FormControl<string>('', { nonNullable: true, validators: [Validators.required, Validators.minLength(1), Validators.pattern("^[a-zA-Z0-9_-\s]*$")] }),
     inputType: new FormControl<string>('', { nonNullable: true, validators: Validators.required }),
-    regex: new FormControl<string>(''),
-    parentAttribute: new FormControl<string>(''),
-    constraintMode: new FormControl<string>(''),
+    regex: new FormControl<string | null>(null),
+    parentAttribute: new FormControl<string | null>(null),
+    constraintMode: new FormControl<string | null>(null),
     isMandatoryInput: new FormControl<boolean>(false)
   });
 
@@ -131,8 +146,6 @@ export class AttributeMasterComponent {
         { label: 'Vendor Master', value: 'vendorMaster' },
         { label: 'Product Master', value: 'productMaster' }
       ];
-    } else if (attributeType === 'transaction') {
-      return [{ label: 'None', value: null }];
     } else {
       return [];
     }
@@ -159,11 +172,15 @@ export class AttributeMasterComponent {
     { label: 'Globally Unique', value: 'globalUnique' }
   ]
 
-  disableSave = computed(() => this.tagFormValid() !== 'VALID' || this.isEditMode);
-  inputTypeIsList = computed(() => {console.log('inputTypeIsList', this.inputType(), this.inputType() === "list"); return this.inputType() === "list"});
-  inputTypeIsToggle = computed(() => this.inputType() === "toggle");
-  disableSaveAttribute = computed(() => this.attributeNameValid() !== 'VALID' || !this.isEditMode);
-
+  disableSave = computed(() => this.tagFormValid() !== 'VALID' || this.isConfigurationMode);
+  isTransaction = computed(() => this.attributeType() === 'transaction');
+  attributeTagIdConfig: InputProp = {
+    type: 'textbox',
+    formgroup: this.tagForm,
+    controlName: 'attributeTagId',
+    label: 'Attribute Tag ID',
+  };
+  
   attributeTypeConfig: InputProp = {
     type: 'dropdown',
     formgroup: this.tagForm,
@@ -179,14 +196,14 @@ export class AttributeMasterComponent {
     label: 'Apply To',
     options: this.optionsForApplyTo(),
   }));
-
+  
   tagNameConfig: InputProp = {
     type: 'textbox',
     formgroup: this.tagForm,
     controlName: 'tagName',
     label: 'Tag Name',
   };
-
+  
   saveTagConfig = computed<InputProp>(() => ({
     type: 'button',
     formgroup: this.tagForm,
@@ -195,6 +212,16 @@ export class AttributeMasterComponent {
     disabled: this.disableSave(),
   }));
 
+  inputTypeIsList = computed(() => {console.log('inputTypeIsList', this.inputType(), this.inputType() === "list"); return this.inputType() === "list"});
+  inputTypeIsToggle = computed(() => this.inputType() === "toggle");
+  disableSaveAttribute = computed(() => this.attributeNameValid() !== 'VALID' || !this.isConfigurationMode);
+
+  attributeIdConfig : InputProp = {
+    type: 'textbox',
+    formgroup: this.attributeNameForm,
+    controlName: 'attributeId',
+    label: 'Attribute ID',
+  };
   attributeNameConfig : InputProp = {
     type: 'textbox',
     formgroup: this.attributeNameForm,
@@ -254,8 +281,8 @@ export class AttributeMasterComponent {
   ];
 
   values = [
-    { attributeName: 'John', inputType: 30, regex: '1994-02-12', parentAttribute: 'John', constraintMode: 30, isMandatoryInput: '1994-02-12' },
-    { attributeName: 'Alice', inputType: 27, regex: '1997-06-01', parentAttribute: 'Alice', constraintMode: 27, isMandatoryInput: '1997-06-01' }
+    { attributeName: 'Brand', inputType: 'text', regex: null, parentAttribute: null, constraintMode: null, isMandatoryInput: true, attributeId: "AN1" },
+    { attributeName: 'Color', inputType: 'text', regex: null, parentAttribute: "AN1", constraintMode: null, isMandatoryInput: true, attributeId: "AN2" }
   ];
 
   readonlyConfig = {
@@ -263,19 +290,27 @@ export class AttributeMasterComponent {
     cells: [{ row: 0, key: 'age' }]
   };
 
+  actions: Actions[] = [
+    { label: 'Edit', icon: 'edit', actionId: 'edit' },
+    { label: 'Delete', icon: 'delete', actionId: 'delete' },
+    { label: 'Assign Values', icon: 'settings', actionId: 'valueMaster'}
+  ];
+
   saveTagConfigClicked() {
     let payload = {
+      attributeTagId: this.tagForm.get('attributeTagId')!.value,
       attributeType: this.tagForm.get('attributeType')!.value,
       applyTo: this.tagForm.get('applyTo')!.value,
       tagName: this.tagForm.get('tagName')!.value,
     }
 
-    console.log(payload);
+    console.log("Assume this gets saved:", payload);
     // send to api, redirect to edit mode
   }
 
   saveAttributeConfigClicked() {
     let payload = {
+      attributeId: this.attributeNameForm.get('attributeId')!.value,
       attributeName: this.attributeNameForm.get('attributeName')!.value,
       inputType: this.attributeNameForm.get('inputType')!.value,
       regex: this.attributeNameForm.get('regex')!.value,
@@ -284,7 +319,29 @@ export class AttributeMasterComponent {
       isMandatoryInput: this.attributeNameForm.get('isMandatoryInput')!.value,
     }
 
-    console.log(payload);
-    // send to api, refresh the grid
+    console.log("Assume this gets saved: ", payload);
+    // BackendIntegrationTask: send to api, refresh the grid
+    this.attributeNameForm.reset();
+  }
+
+  handleAction(event: { action: string, row?: any }) {
+    if(event.action === 'edit') {
+      this.attributeNameForm.reset();
+      this.attributeNameForm.get('attributeId')?.setValue(event.row.attributeId);
+      this.attributeNameForm.get('attributeName')?.setValue(event.row.attributeName);
+      this.attributeNameForm.get('inputType')?.setValue(event.row.inputType);
+      this.attributeNameForm.get('regex')?.setValue(event.row.regex);
+      this.attributeNameForm.get('parentAttribute')?.setValue(event.row.parentAttribute);
+      this.attributeNameForm.get('constraintMode')?.setValue(event.row.constraintMode);
+      this.attributeNameForm.get('isMandatoryInput')?.setValue(event.row.isMandatoryInput);
+    }
+    else if(event.action === 'delete') {
+      console.log("Assume this gets deleted: ", event.row);
+      // BackendIntegrationTask: call api, refresh datagrid instead of following
+      this.values = this.values.filter((row) => row.attributeId !== event.row.attributeId);
+    }
+    else if (event.action === 'valueMaster') {
+      console.log(`Assume Value Master Page opens for ${event.row?.attributeId}.`, event.row);
+    }
   }
 }
