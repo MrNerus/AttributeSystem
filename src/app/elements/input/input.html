@@ -1,58 +1,75 @@
+
 @if (config().type === 'textbox') {
+  @if (config().readonly) {
+    <span class="readonly-text">{{ displayValue() }}</span>
+  } @else {
+    <input
+      [id]="config().controlName"
+      type="text"
+      [formControl]="control()"
+      [placeholder]="config().placeholder ?? ''"
+      (change)="change.emit($event)"
+      (keypress)="keyPress.emit($event)"
+    />
+  }
+}
+
+@if (config().type === 'dropdown') {
+  @if (config().readonly) {
+    <span class="readonly-text">{{ displayValue() }}</span>
+  } @else {
+    <select
+      [id]="config().controlName"
+      [formControl]="control()"
+      (change)="change.emit($event)"
+    >
+      @for (opt of config().options ?? []; track opt.value) {
+        <option [value]="opt.value">{{ opt.label }}</option>
+      }
+    </select>
+  }
+}
+
+@if (config().type === 'button') {
+    <button
+      type="button"
+      (click)="clicked.emit()"
+      [disabled]="config().disabled || false"
+    >
+      {{ config().label }}
+    </button>
+}
+
+@if (config().type === 'toggle') {
+  @if (config().readonly) {
+    <span class="readonly-text">{{ displayValue() }}</span>
+  } @else {
+    <label class="toggle" [htmlFor]="config().controlName">
       <input
+        type="checkbox"
         [id]="config().controlName"
-        type="text"
         [formControl]="control()"
-        [placeholder]="config().placeholder"
         (change)="change.emit($event)"
-        (keypress)="keyPress.emit($event)"
       />
-    }
+      <span class="slider"></span>
+    </label>
+  }
+}
 
-    @if (config().type === 'dropdown') {
-      <select
-        [id]="config().controlName"
-        [formControl]="control()"
-        (change)="change.emit($event)"
-      >
-        @for (opt of config().options ?? []; track opt.value) {
-          <option [value]="opt.value">{{ opt.label }}</option>
-        }
-      </select>
-    }
-
-    @if (config().type === 'button') {
-      <button
-        type="button"
-        (click)="clicked.emit()"
-        [disabled]="config().disabled || false"
-      >
-        {{ config().label }}
-      </button>
-    }
-
-    @if (config().type === 'toggle') {
-      <label class="toggle" [htmlFor]="config().controlName">
-        <input
-          type="checkbox"
-          [id]="config().controlName"
-          [formControl]="control()"
-          (change)="change.emit($event)"
-        />
-        <span class="slider"></span>
-      </label>
-    }
-
-    @if (config().type === 'radio') {
-      <fieldset>
-        @for (opt of config().options ?? []; track opt.value) {
-            <input
-              type="radio"
-              [formControl]="control()"
-              [value]="opt.value"
-              (change)="change.emit($event)"
-            />
-            {{ opt.label }}
-        }
-      </fieldset>
-    }
+@if (config().type === 'radio') {
+  @if (config().readonly) {
+   <span class="readonly-text">{{ displayValue() }}</span>
+  } @else {
+    <fieldset>
+      @for (opt of config().options ?? []; track opt.value) {
+          <input
+            type="radio"
+            [formControl]="control()"
+            [value]="opt.value"
+            (change)="change.emit($event)"
+          />
+          {{ opt.label }}
+      }
+    </fieldset>
+  }
+}

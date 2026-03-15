@@ -24,6 +24,7 @@
                 controlName: col.key,
                 label: col.label,
                 options: col.options,
+                readonly: isDisplayTable(),
                 }"  
             />
           </td>
@@ -33,10 +34,19 @@
             <div class="actions">
             @for (action of actions(); track action.actionId) {
               @if (action.icon) {
-                  <button (click)="actionOutput.emit({ action: action.actionId, row: getRowByIndex(rowIndex) })" class="icon">
-                    <span class="material-icons">{{ action.icon }}</span>
-                  </button>
-                } @else {
+                @if ( 
+                  (action.condition && action.condition(getRowByIndex(rowIndex))) 
+                  || !action.condition) {
+                    <!-- if condition exists, condition should be satisfied. Non-Existing condition implies condition satisfied -->
+                    <button (click)="actionOutput.emit({ action: action.actionId, row: getRowByIndex(rowIndex) })" class="icon">
+                      <span class="material-icons">{{ action.icon }}</span>
+                    </button>
+                }
+              } @else if (
+                (action.condition && action.condition(getRowByIndex(rowIndex)))
+                || !action.condition
+              ) {
+                  <!-- if condition exists, condition should be satisfied. Non-Existing condition implies condition satisfied -->
                   <app-input [config]="{
                     type: 'button',
                     label: action.label,

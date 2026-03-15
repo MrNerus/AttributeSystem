@@ -42,6 +42,10 @@ export class GridComponent {
     });
   }
 
+  isDisplayTable() {
+    return this.readonlyConfig()?.isDisplayTable === true;
+  }
+
   isRowReadonly(rowIndex: number) {
     return (this.readonlyConfig()?.rows?.includes(rowIndex) ?? false) || (this.readonlyConfig()?.rows?.includes(-1) ?? false);
   }
@@ -67,6 +71,7 @@ export class GridComponent {
 export interface GridReadonlyConfig {
   rows?: number[];
   cells?: { row: number; key: string }[];
+  isDisplayTable?: boolean;
 }
 
 export type gridRow = any;
@@ -79,6 +84,7 @@ export interface Actions {
   label: string;
   icon: string;
   actionId: string;
+  condition?: (row: any) => boolean;
 }
 
 export interface GridColumnSchema {

@@ -1,0 +1,21 @@
+:host {
+  display: block;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: max-content auto;
+    gap: 10px;
+}
+
+fieldset {
+  margin: 0.25rem 0rem;
+  padding: 0.5rem 1rem;
+  border: 0.1rem solid #ccc;
+  border-radius: 0.25rem;
+}
+
+legend {
+  font-weight: bold;
+  padding: 0 0.5rem;
+}

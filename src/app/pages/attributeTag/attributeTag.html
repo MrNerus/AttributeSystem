@@ -1,0 +1,12 @@
+<fieldset>
+    <legend>Tag</legend>
+    <div class="grid">
+        <label for="attributeType">Attribute Type</label>
+        <app-input [config]="attributeTypeConfig"></app-input>
+        <label for="applyTo">Apply To</label>
+        <app-input [config]="applyToConfig()"></app-input>
+        <label for="tagName">Tag Name</label>
+        <app-input [config]="tagNameConfig"></app-input>
+        <app-input [config]="saveTagConfig()" (clicked)="saveTagConfigClicked()"></app-input>
+    </div>
+</fieldset>

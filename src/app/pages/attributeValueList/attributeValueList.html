@@ -1,0 +1,37 @@
+<fieldset>
+    <legend>Attribute Name Information</legend>
+    <div class="grid">
+        <p>Attribute Tag ID:</p>
+        <p>{{ attributeName()?.attributeTagId }}</p>
+        <p>Attribute Tag Name:</p>
+        <p>{{ attributeName()?.attributeTagName }}</p>
+        <p>Attribute Id:</p>
+        <p>{{ attributeName()?.attributeId }}</p>
+        <p>Attribute Name:</p>
+        <p>{{ attributeName()?.attributeName }}</p>
+        <p>Parent Attribute Id:</p>
+        <p>{{ attributeName()?.parentAttributeId }}</p>
+        <p>Parent Attribute Name:</p>
+        <p>{{ attributeName()?.parentAttributeName }}</p>
+        <p>Is Mandatory Input:</p>
+        <p>{{ attributeName()?.isMandatoryInput === true ? 'Yes' : 'No' }}</p>
+    </div>
+</fieldset>
+
+<fieldset>
+    <legend>Tag</legend>
+    <div class="grid">
+        <label for="attributeValue">Attribute Value</label>
+        <app-input [config]="attributeValueConfig"></app-input>
+        @if (attributeName()?.parentAttributeId !== null) {
+          <label for="parentAttributeValueId">Parent Attribute Value ID</label>
+          <app-input [config]="parentAttributeValueIdConfig()"></app-input>
+        }
+        <app-input [config]="saveAttributeValueConfig()" (clicked)="saveAttributeValueConfigClicked()"></app-input>
+    </div>
+</fieldset>
+
+<fieldset>
+    <legend>Attribute Values</legend>
+    <app-grid [columns]="columns()" [values]="values()" [readonlyConfig]="readonlyConfig" [actions]="actions" (actionOutput)="handleAction($event)"></app-grid>
+</fieldset>

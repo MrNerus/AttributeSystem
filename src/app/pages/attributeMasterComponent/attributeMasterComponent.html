@@ -1,38 +1,36 @@
 <fieldset>
-    <legend>Tag</legend>
+    <legend>Tag Information</legend>
     <div class="grid">
-        <label for="attributeType">Attribute Type</label>
-        <app-input [config]="attributeTypeConfig"></app-input>
-        <label for="applyTo">Apply To</label>
-        <app-input [config]="applyToConfig()"></app-input>
-        <label for="tagName">Tag Name</label>
-        <app-input [config]="tagNameConfig"></app-input>
-        <app-input [config]="saveTagConfig()" (clicked)="saveTagConfigClicked()"></app-input>
+        <p>Attribute Tag ID:</p>
+        <p>{{ tagId }}</p>
+        <p>Attribute Tag Name:</p>
+        <p>{{ attributeTag()?.tagName }}</p>
+        <p>Attribute Type:</p>
+        <p>{{ attributeTag()?.attributeType }}</p>
+        <p>Apply To:</p>
+        <p>{{ attributeTag()?.applyTo }}</p>
+    </div>
+</fieldset>
+<fieldset>
+    <legend>Attribute Name</legend>
+    <div class="grid">
+        <label for="attributeName">Attribute Name</label>
+        <app-input [config]="attributeNameConfig"></app-input>
+        <label for="inputType">Input Type</label>
+        <app-input [config]="inputTypeConfig"></app-input>
+        <label for="regex">Regex</label>
+        <app-input [config]="regexConfig()"></app-input>
+        <label for="parentAttributeId">Parent Attribute Name</label>
+        <app-input [config]="parentAttributeConfig()"></app-input>
+        <label for="constraintMode">Constraint Mode</label>
+        <app-input [config]="constraintModeConfig()"></app-input>
+        <label for="isMandatoryInput">Is Mandatory Input</label>
+        <app-input [config]="isMandatoryInputConfig"></app-input>
+        <app-input [config]="saveAttributeConfig()" (clicked)="saveAttributeConfigClicked()"></app-input>
     </div>
 </fieldset>
 
-@if (isConfigurationMode) {
-    <fieldset>
-        <legend>Attribute Name</legend>
-        <div class="grid">
-            <label for="attributeName">Attribute Name</label>
-            <app-input [config]="attributeNameConfig"></app-input>
-            <label for="inputType">Input Type</label>
-            <app-input [config]="inputTypeConfig"></app-input>
-            <label for="regex">Regex</label>
-            <app-input [config]="regexConfig()"></app-input>
-            <label for="parentAttribute">Parent Attribute Name</label>
-            <app-input [config]="parentAttributeConfig()"></app-input>
-            <label for="constraintMode">Constraint Mode</label>
-            <app-input [config]="constraintModeConfig()"></app-input>
-            <label for="isMandatoryInput">Is Mandatory Input</label>
-            <app-input [config]="isMandatoryInputConfig"></app-input>
-            <app-input [config]="saveAttributeConfig()" (clicked)="saveAttributeConfigClicked()"></app-input>
-        </div>
-    </fieldset>
-
-    <fieldset>
-        <legend>Attribute Name</legend>
-        <app-grid [columns]="columns" [values]="values" [readonlyConfig]="readonlyConfig" [actions]="actions" (actionOutput)="handleAction($event)"></app-grid>
-    </fieldset>
-}
+<fieldset>
+    <legend>Attribute Name</legend>
+    <app-grid [columns]="columns" [values]="values()" [readonlyConfig]="readonlyConfig" [actions]="actions" (actionOutput)="handleAction($event)"></app-grid>
+</fieldset>

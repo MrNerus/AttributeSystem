@@ -9,10 +9,6 @@ import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InputComponent { 
-  // AI Context:
-  // This input field can be dropdown, button, textbox, toggle, or radio. 
-  // formgroup, on change event, on key press event, etc are passwd from outside.
-
   config = input.required<InputProp>();
 
   change = output<Event>();
@@ -23,6 +19,24 @@ export class InputComponent {
     const cfg = this.config();
     return cfg.formgroup.get(cfg.controlName) as FormControl;
   });
+
+  displayValue = computed(() => {
+    const cfg = this.config();
+    const value = this.control()?.value;
+    return cfg.displayFormatter ? cfg.displayFormatter(value) : this.defaultDisplayFormatter(value);
+  });
+      
+      
+
+  defaultDisplayFormatter(value: any): string {
+    if (value === undefined || value === null) {
+      return '';
+    }
+    if (typeof value === 'boolean') {
+      return value ? 'Yes' : 'No';
+    }
+    return String(value);
+  }
 
 }
 
@@ -41,5 +55,6 @@ export interface InputProp {
   placeholder?: string;
   options?: InputOption[];
   disabled?: boolean;
-  realValue?: string | number | boolean | undefined | null | object | any;
+  readonly?: boolean;
+  displayFormatter?: (value: any) => string;
 }

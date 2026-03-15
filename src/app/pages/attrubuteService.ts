@@ -1,10 +1,11 @@
 import { inject, Injectable } from '@angular/core';
 import { APP_CONSTANTS } from '../configs/config';
-import { map, Observable, of } from 'rxjs';
-import { ApiResponse, PaginatedData } from '../interfaces/apiResponse';
-import { PageData, PageRequest } from '../interfaces/pageRequest';
-import { AttributeTag } from '../interfaces/attributeInterface';
+import { catchError, map, Observable, of, switchMap, throwError } from 'rxjs';
+import { ApiResponse, handleApiResponseNonBlocking, StatusEnum } from '../interfaces/apiResponse';
+import { AttributeProperty, AttributeTag, AttributeValue } from '../interfaces/attributeInterface';
 import { HttpClient, HttpParams } from '@angular/common/http';
+import { AttributeMockData } from './attributeMockData';
+import Swal from 'sweetalert2';
 
 @Injectable({
   providedIn: 'root'
@@ -12,243 +13,290 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 export class AttrubuteService {
   private http =  inject(HttpClient);
 
-  private AttributeTagMockData: AttributeTag[] = [
-    {
-      attributeTagId: 'AT1',
-      attributeType: 'document',
-      applyTo: 'si',
-      tagName: 'Local Sales'
-    },
-    {
-      attributeTagId: 'AT2',
-      attributeType: 'document',
-      applyTo: 'pi',
-      tagName: 'Import From India'
-    },
-    {
-      attributeTagId: 'AT3',
-      attributeType: 'document',
-      applyTo: 'pi',
-      tagName: 'Import From US'
-    },
-    {
-      attributeTagId: 'AT4',
-      attributeType: 'document',
-      applyTo: 'pi',
-      tagName: 'Import From Chaina'
-    },
-    {
-      attributeTagId: 'AT5',
-      attributeType: 'document',
-      applyTo: 'si',
-      tagName: 'Export to India'
-    },
-    {
-      attributeTagId: 'AT6',
-      attributeType: 'transaction',
-      applyTo: null,
-      tagName: 'Mobile Items'
-    },
-    {
-      attributeTagId: 'AT7',
-      attributeType: 'transaction',
-      applyTo: null,
-      tagName: 'Clothing Items'
-    },
-    {
-      attributeTagId: 'AT8',
-      attributeType: 'transaction',
-      applyTo: null,
-      tagName: 'Vehicle Parts'
-    },
-    {
-      attributeTagId: 'AT9',
-      attributeType: 'master',
-      applyTo: 'customerMaster',
-      tagName: 'Local Wholesale Customer'
-    },
-    {
-      attributeTagId: 'AT10',
-      attributeType: 'master',
-      applyTo: 'customerMaster',
-      tagName: 'Local Retail Customer'
-    },
-    {
-      attributeTagId: 'AT11',
-      attributeType: 'master',
-      applyTo: 'customerMaster',
-      tagName: 'India Export Customer'
-    },
-    {
-      attributeTagId: 'AT12',
-      attributeType: 'master',
-      applyTo: 'vendorMaster',
-      tagName: 'Local Distributor'
-    },
-    {
-      attributeTagId: 'AT13',
-      attributeType: 'master',
-      applyTo: 'vendorMaster',
-      tagName: 'Local Factory'
-    },
-    {
-      attributeTagId: 'AT14',
-      attributeType: 'master',
-      applyTo: 'vendorMaster',
-      tagName: 'US Supplier'
-    },
-    {
-      attributeTagId: 'AT15',
-      attributeType: 'master',
-      applyTo: 'vendorMaster',
-      tagName: 'China Supplier'
-    },
-    {
-      attributeTagId: 'AT16',
-      attributeType: 'master',
-      applyTo: 'vendorMaster',
-      tagName: 'India Supplier'
-    },
-    {
-      attributeTagId: 'AT17',
-      attributeType: 'master',
-      applyTo: 'productMaster',
-      tagName: 'Marked Expiry Items'
-    },
-    {
-      attributeTagId: 'AT18',
-      attributeType: 'master',
-      applyTo: 'productMaster',
-      tagName: 'Imported Items'
-    },
-    {
-      attributeTagId: 'AT19',
-      attributeType: 'master',
-      applyTo: 'productMaster',
-      tagName: 'Service as a Product'
-    },
-    
-  ];
 
-  getAttributeTags(pageRequest: PageRequest): Observable<PaginatedData<AttributeTag> | undefined> {
+  getAttributeTags(): Observable<AttributeTag[]> {
     if (APP_CONSTANTS.IS_BACKEND_AVAILABLE) {
-      // Backend is available - make actual API call
-      let request = this.http.get<ApiResponse<any>>(
-        `${APP_CONSTANTS.API_URL}/api/attributeTag`, 
-        { params: this.buildHttpParams(pageRequest) }
-      );
+      let response = this.http.get<ApiResponse<AttributeTag[]>>(
+        `${APP_CONSTANTS.API_URL}/api/attributeTag`
+      )
       
-      return request.pipe(
-        map(response => ({
-          totalCount: response.data.totalCount,
-          data: response.data.data.map((item: any) => ({
-            attributeTagId: item.attributeTagId,
-            attributeType: item.attributeType,
-            applyTo: item.applyTo,
-            tagName: item.tagName
-          })),
-          nextPage: response.data.nextPage,
-          previousPage: response.data.previousPage
-        }))
+      return response.pipe(
+        map(response => {
+          if (response.status === StatusEnum.ERROR || response.status === 0) {
+            throw new Error(response.message || 'Error while fetching Attribute Tags');
+          }
+          return response.data;
+        }),
+        catchError(error => {
+          console.error('Error getting attribute tags:', error);
+          const errorMessage = error.message || 
+                              error.error?.message || 
+                              'Failed to load attribute tags';
+          Swal.fire({
+            icon: 'error',
+            title: 'Error',
+            text: errorMessage,
+          });
+          return throwError(() => new Error(errorMessage));
+        })
       );
     } else {
-      // Backend is NOT available - return static data
-      return this.getStaticAttributeTags(pageRequest);
+      return this.getStaticAttributeTags();
     }
   }
 
-  private getStaticAttributeTags(pageRequest: PageRequest): Observable<PaginatedData<AttributeTag>> {
-    // Apply filtering based on search criteria
-    let filteredData = [...this.AttributeTagMockData];
+  
+  private getStaticAttributeTags(): Observable<AttributeTag[]> {
     
-    if (pageRequest.search && pageRequest.search.length > 0) {
-      pageRequest.search.forEach(search => {
-        filteredData = filteredData.filter(item => {
-          const value = item[search.field as keyof AttributeTag];
-          return value && value.toString().toLowerCase().includes(search.value.toString().toLowerCase());
-        });
-      });
-    }
-
-    // Apply sorting
-    if (pageRequest.sort && pageRequest.sort.length > 0) {
-      pageRequest.sort.forEach(sort => {
-        filteredData.sort((a, b) => {
-          const aVal = a[sort.field as keyof AttributeTag];
-          const bVal = b[sort.field as keyof AttributeTag];
-          
-          if (aVal === null || aVal === undefined || bVal === null || bVal === undefined) {
-            return 0;
-          }
-          if (sort.order === 'ASC') {
-            return aVal > bVal ? 1 : -1;
-          } else {
-            return aVal < bVal ? 1 : -1;
-          }
-        });
-      });
-    }
-
-    // Apply pagination
-    const totalCount = filteredData.length;
-    const startIndex = this.getStartIndexFromPageData(pageRequest.page);
-    const endIndex = Math.min(startIndex + pageRequest.size, totalCount);
-    const paginatedData = filteredData.slice(startIndex, endIndex);
-
-    // Create response
-    return of({
-      totalCount: totalCount,
-      data: paginatedData,
-      nextPage: endIndex < totalCount ? this.getNextPageData(pageRequest) : undefined,
-      previousPage: startIndex > 0 ? this.getPreviousPageData(pageRequest) : undefined
-    });
+    return of(AttributeMockData.attributeTagMockData);
   }
 
-  // Helper method to build HTTP params
-  private buildHttpParams(pageRequest: PageRequest): HttpParams {
-    let params = new HttpParams()
-      .set('size', pageRequest.size.toString());
-
-    if (pageRequest.page) {
-      params = params.set('page', JSON.stringify(pageRequest.page));
+  getAttributeTag(attributeTagId: string): Observable<AttributeTag> {
+    if (APP_CONSTANTS.IS_BACKEND_AVAILABLE) {
+      let response = this.http.get<ApiResponse<AttributeTag>>(
+        `${APP_CONSTANTS.API_URL}/api/attributeTag/${attributeTagId}`
+      )
+      
+      return response.pipe(
+        map(response => {
+          if (response.status === StatusEnum.ERROR || response.status === 0) {
+            throw new Error(response.message || 'Error while fetching Attribute Tag');
+          }
+          return response.data;
+        }),
+        catchError(error => {
+          console.error('Error getting attribute tag:', error);
+          const errorMessage = error.message || 
+                              error.error?.message || 
+                              'Failed to load attribute tag';
+          Swal.fire({
+            icon: 'error',
+            title: 'Error',
+            text: errorMessage,
+          });
+          return throwError(() => new Error(errorMessage));
+        })
+      );
+    } else {
+      return this.getStaticAttributeTag(attributeTagId);
     }
-
-    if (pageRequest.sort) {
-      params = params.set('sort', JSON.stringify(pageRequest.sort));
-    }
-
-    if (pageRequest.search) {
-      params = params.set('search', JSON.stringify(pageRequest.search));
-    }
-
-    return params;
   }
 
-  // Helper methods for pagination calculation
-  private getStartIndexFromPageData(pageData?: PageData[]): number {
-    if (!pageData || pageData.length === 0) return 0;
+  private getStaticAttributeTag(attributeTagId: string): Observable<AttributeTag> {
+    return of(AttributeMockData.attributeTagMockData.find(x => x.attributeTagId === attributeTagId)!);
+  }
+
+  getAttributeValues(attributeId: string): Observable<AttributeValue[]> {
+    if (APP_CONSTANTS.IS_BACKEND_AVAILABLE) {
+      return this.http.get<ApiResponse<AttributeValue[]>>(
+        `${APP_CONSTANTS.API_URL}/api/attributeValue`
+      ).pipe(
+        map(response => {
+          if (response.status === StatusEnum.ERROR || response.status === 0) {
+            throw new Error(response.message || 'API returned error');
+          }
+          return response.data;
+        }),
+        catchError(error => {
+          console.error('Error getting attribute values:', error);
+          const errorMessage = error.message || 
+                              error.error?.message || 
+                              'Failed to load attribute values';
+          Swal.fire({
+            icon: 'error',
+            title: 'Error',
+            text: errorMessage,
+          });
+          return throwError(() => new Error(errorMessage));
+        })
+      );
+    } else {
+      return this.getStaticAttributeValues(attributeId);
+    }
+  }
+
+  private getStaticAttributeValues(attributeId: string): Observable<AttributeValue[]> {
     
-    // Assuming pageData contains field 'pageNumber' or similar
-    const pageField = pageData.find(p => p.field === 'pageNumber');
-    if (pageField && typeof pageField.value === 'number') {
-      return pageField.value * (pageData.find(p => p.field === 'pageSize')?.value as number || 10);
+    return of(AttributeMockData.attributeValueMockData.filter(x => x.attributeId === attributeId));
+  }
+
+  getAttributeNames(attributeTagId: string): Observable<AttributeProperty[]> {
+    if (APP_CONSTANTS.IS_BACKEND_AVAILABLE) {
+      let response = this.http.get<ApiResponse<AttributeProperty[]>>(
+        `${APP_CONSTANTS.API_URL}/api/attributeName`
+      )
+      
+      return response.pipe(
+        map(response => {
+          if (response.status === StatusEnum.ERROR || response.status === 0) {
+            throw new Error(response.message || 'Error while fetching Attribute Names');
+          }
+          return response.data;
+        }),
+        catchError(error => {
+          console.error('Error getting attribute names:', error);
+          const errorMessage = error.message || 
+                              error.error?.message || 
+                              'Failed to load attribute names';
+          Swal.fire({
+            icon: 'error',
+            title: 'Error',
+            text: errorMessage,
+          });
+          return throwError(() => new Error(errorMessage));
+        })
+      );
+    } else {
+      return this.getStaticAttributeNames(attributeTagId);
     }
-    return 0;
   }
 
-  private getNextPageData(pageRequest: PageRequest): PageData[] {
-    const currentPage = this.getCurrentPageNumber(pageRequest);
-    return [{ field: 'pageNumber', value: currentPage + 1 }];
+  private getStaticAttributeNames(attributeTagId: string): Observable<AttributeProperty[]> {
+    
+    return of(AttributeMockData.attributeMockData.filter(x => x.attributeTagId === attributeTagId));
   }
 
-  private getPreviousPageData(pageRequest: PageRequest): PageData[] {
-    const currentPage = this.getCurrentPageNumber(pageRequest);
-    return [{ field: 'pageNumber', value: currentPage - 1 }];
+  getAttributeName(attributeId: string): Observable<AttributeProperty> {
+    if (APP_CONSTANTS.IS_BACKEND_AVAILABLE) {
+      let response = this.http.get<ApiResponse<AttributeProperty>>(
+        `${APP_CONSTANTS.API_URL}/api/attributeName/${attributeId}`
+      )
+      
+      return response.pipe(
+        map(response => {
+          if (response.status === StatusEnum.ERROR || response.status === 0) {
+            throw new Error(response.message || 'Error while fetching Attribute Name');
+          }
+          return response.data;
+        }),
+        catchError(error => {
+          console.error('Error getting attribute name:', error);
+          const errorMessage = error.message || 
+                              error.error?.message || 
+                              'Failed to load attribute name';
+          Swal.fire({
+            icon: 'error',
+            title: 'Error',
+            text: errorMessage,
+          });
+          return throwError(() => new Error(errorMessage));
+        })
+      );
+    } else {
+      return this.getStaticAttributeName(attributeId);
+    }
   }
 
-  private getCurrentPageNumber(pageRequest: PageRequest): number {
-    const pageField = pageRequest.page?.find(p => p.field === 'pageNumber');
-    return pageField && typeof pageField.value === 'number' ? pageField.value : 0;
+  private getStaticAttributeName(attributeId: string): Observable<AttributeProperty> {
+    
+    return of(AttributeMockData.attributeMockData.find(x => x.attributeId === attributeId)!);
   }
 
+  saveAttributeTag(payload: AttributeTag): Observable<AttributeTag> {
+    if (APP_CONSTANTS.IS_BACKEND_AVAILABLE) {
+      return this.http.post<ApiResponse<AttributeTag>>(
+        `${APP_CONSTANTS.API_URL}/api/attributeTag`,
+        payload
+      ).pipe(
+        switchMap(response => handleApiResponseNonBlocking(response)),
+        catchError(error => {
+          console.error('Error saving attribute tag:', error);
+          return throwError(() => error);
+        })
+      );
+    } else {
+      Swal.fire({
+        title: 'Backend is not available',
+        text: 'So assume it is saved.',
+        icon: 'success'
+      });
+      return of(payload);
+    }
+  }
+
+  saveAttributeValue(payload: AttributeValue): Observable<AttributeValue> {
+    if (APP_CONSTANTS.IS_BACKEND_AVAILABLE) {
+      return this.http.post<ApiResponse<AttributeValue>>(
+        `${APP_CONSTANTS.API_URL}/api/attributeValue`,
+        payload
+      ).pipe(
+        switchMap(response => handleApiResponseNonBlocking(response)),
+        catchError(error => {
+          console.error('Error saving attribute value:', error);
+          return throwError(() => error);
+        })
+      );
+    } else {
+      Swal.fire({
+        title: 'Backend is not available',
+        text: 'So assume it is saved.',
+        icon: 'success'
+      });
+      return of(payload);
+    }
+  }
+
+  deleteAttributeValue(attributeValueId: string): Observable<void> {
+    if (APP_CONSTANTS.IS_BACKEND_AVAILABLE) {
+      return this.http.delete<ApiResponse<void>>(
+        `${APP_CONSTANTS.API_URL}/api/attributeValue/${attributeValueId}`
+      ).pipe(
+        switchMap(response => handleApiResponseNonBlocking(response)),
+        catchError(error => {
+          console.error('Error deleting attribute value:', error);
+          return throwError(() => error);
+        })
+      )
+    } else {
+      Swal.fire({
+        title: 'Backend is not available',
+        text: 'So assume it is deleted.',
+        icon: 'success'
+      });
+      return of(undefined);
+    }
+  }
+
+    saveAttributeName(payload: AttributeProperty): Observable<AttributeProperty> {
+    if (APP_CONSTANTS.IS_BACKEND_AVAILABLE) {
+      return this.http.post<ApiResponse<AttributeProperty>>(
+        `${APP_CONSTANTS.API_URL}/api/attributeName`,
+        payload
+      ).pipe(
+        switchMap(response => handleApiResponseNonBlocking(response)),
+        catchError(error => {
+          console.error('Error saving attribute NAME:', error);
+          return throwError(() => error);
+        })
+      );
+    } else {
+      Swal.fire({
+        title: 'Backend is not available',
+        text: 'So assume it is saved.',
+        icon: 'success'
+      });
+      return of(payload);
+    }
+  }
+
+  deleteAttributeName(attributeNameId: string): Observable<void> {
+    if (APP_CONSTANTS.IS_BACKEND_AVAILABLE) {
+      return this.http.delete<ApiResponse<void>>(
+        `${APP_CONSTANTS.API_URL}/api/attributeName/${attributeNameId}`
+      ).pipe(
+        switchMap(response => handleApiResponseNonBlocking(response)),
+        catchError(error => {
+          console.error('Error deleting attribute name:', error);
+          return throwError(() => error);
+        })
+      );
+    } else {
+      Swal.fire({
+        title: 'Backend is not available',
+        text: 'So assume it is deleted.',
+        icon: 'success'
+      });
+      return of(undefined);
+    }
+  }
 }
